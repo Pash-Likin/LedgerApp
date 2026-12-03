@@ -2,7 +2,7 @@
   "expo": {
     "name": "轻记账",
     "slug": "ledger-app",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -11,6 +11,7 @@
     },
     "android": {
       "package": "com.ledgerapp.qingjizhang",
+      "versionCode": 10002,
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",

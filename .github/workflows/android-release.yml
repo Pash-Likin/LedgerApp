@@ -94,6 +94,32 @@ jobs:
           npm run typecheck
           npm test
 
+      - name: Sync Android version from release tag
+        env:
+          SAFE_TAG: ${{ steps.meta.outputs.safe_tag }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const tag = (process.env.SAFE_TAG || "").trim();
+            const match = tag.match(/^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/);
+            const appJsonPath = "app.json";
+            const appJson = JSON.parse(fs.readFileSync(appJsonPath, "utf8"));
+            if (match) {
+              const major = Number(match[1]);
+              const minor = Number(match[2]);
+              const patch = Number(match[3]);
+              const versionName = `${major}.${minor}.${patch}`;
+              const versionCode = major * 10000 + minor * 100 + patch;
+              appJson.expo.version = versionName;
+              appJson.expo.android = appJson.expo.android || {};
+              appJson.expo.android.versionCode = versionCode;
+              fs.writeFileSync(appJsonPath, JSON.stringify(appJson, null, 2) + "\n");
+              console.log(`Synced app.json -> version=${versionName}, versionCode=${versionCode}`);
+            } else {
+              console.log(`Tag "${tag}" is not semver; keeping app.json version=${appJson.expo.version}`);
+            }
+          '
+
       - name: Prebuild Android native project
         run: npx expo prebuild --platform android --clean --no-install
 
@@ -132,12 +158,10 @@ jobs:
           cat << 'EOF' > release/RELEASE_NOTES.md
           ### 安装与使用说明
 
-          1. 点击下方 Assets 中的 **`.apk`** 文件下载到安卓手机并安装（首次安装自建应用需在系统弹窗中允许「未知来源应用」）。
-          2. 如需启用**微信 / 支付宝 / 美团实时自动记账**：
-             - 打开「轻记账」→ 点击首页右上角铃铛图标（或「分类 → 自动记账与桌面小组件」）；
-             - 依次开启「弹出确认通知权限」、「通知栏使用权」以及可选的「无障碍服务」；
-             - 可点击页面内的「模拟美团外卖 ¥36.50」立即测试通知栏弹窗确认效果。
-          3. 如需使用**手机桌面小组件**：点击同一页面底部的「一键添加到手机桌面」，或在手机桌面长按空白处添加「轻记账 · 月度概览」。
+          1. 点击下方 Assets 中的 **`.apk`** 文件下载到安卓手机并安装（覆盖安装可保留现有本地账单数据；首次安装自建应用需在系统弹窗中允许「未知来源应用」）。
+          2. **桌面小组件**：点击首页右上角图标（或「分类 → 桌面小组件与扩展功能」），点击「一键添加到手机桌面」，或在桌面长按空白处添加「轻记账 · 月度概览」。
+          3. **震动反馈开关**：可在「分类 → 偏好设置」或「小组件与扩展功能」中随时关闭记账与按键震动。
+          4. **付款通知自动记账（可选 · 默认关闭）**：无需强制开启；如需自动识别微信 / 支付宝 / 美团 / 银行扣款短信，可在「偏好设置」或「小组件与扩展功能」中手动开启并按引导授权。
           EOF
 
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
